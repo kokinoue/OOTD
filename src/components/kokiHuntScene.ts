@@ -488,16 +488,17 @@ export function makeHuntScene(canvas: HTMLCanvasElement, initial: Battle, look: 
       speed > 0.5,
       (battle.phase === 'strike' && battle.pattern === 'charge') || landing > 0.42,
     )
-    slash.visible = Boolean(battle.attack && battle.playerTimer <= ATTACKS[battle.attack].time * 0.4)
-    if (slash.visible) {
+    const attack = battle.attack && ATTACKS[battle.weapon][battle.attack]
+    slash.visible = Boolean(attack && battle.playerTimer <= attack.time * 0.4)
+    if (attack && slash.visible) {
       const heavy = battle.attack === 'heavy'
       slash.material.uniforms.tint.value.setHex(heavy ? 0xffbd59 : 0xffe9d0)
-      const sweep = 1 - battle.playerTimer / (ATTACKS[battle.attack!].time * 0.4)
+      const sweep = 1 - battle.playerTimer / (attack.time * 0.4)
       const side = battle.combo === 2 ? -1 : 1
       slash.material.uniforms.strength.value = Math.sin(sweep * Math.PI) ** 0.5
       slash.position.set(p.x, player.root.position.y + 1.25, p.z)
       slash.rotation.set(-1.1, bearing - Math.PI * 0.5 + side * (0.5 - sweep) * 1.8, 0.15, 'YXZ')
-      slash.scale.setScalar(heavy ? 3.36 : 2.71)
+      slash.scale.setScalar(((heavy ? 3.36 : 2.71) * attack.range) / ATTACKS.剣[heavy ? 'heavy' : 'slash'].range)
     }
 
     const sin = Math.sin(yaw)

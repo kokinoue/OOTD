@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { ATTACKS, DODGE, type Battle } from '../lib/kokiHunt'
+import { ATTACKS, DODGE, type Battle, type Weapon } from '../lib/kokiHunt'
 import type { HuntLook } from '../lib/kokiHuntLooks'
-import { makeBlade } from './kokiHuntModels3d'
+import { makeGear } from './kokiHuntGear'
 import { loadRig, poseBlend, textureSurface, type Tile } from './kokiHuntRig'
 import fabrics from '../assets/hunt/fabrics.webp'
 import jacket from '../assets/hunt/look-115.glb?url'
@@ -12,13 +12,13 @@ import denim from '../assets/hunt/look-500.glb?url'
 const outfits: Record<number, string> = { 115: jacket, 162: striped, 339: shirt, 500: denim }
 
 const swatches: Record<string, Tile> = {
-  denim: { origin: '0.,.5', density: '2.14', gain: '2.98', bump: 1.3 },
-  leather: { origin: '.5,.5', density: '2.01', gain: '3.61', bump: 1.08 },
+  denim: { origin: '0.,.5', density: '3.73', gain: '2.98', bump: 1.04 },
+  leather: { origin: '.5,.5', density: '3.5', gain: '3.61', bump: 1.08 },
   wool: { origin: '.5,0.', density: '2.34', gain: '2.77', bump: 1.06 },
-  cotton: { origin: '0.,0.', density: '2.61', gain: '1.56', bump: 0.74 },
+  cotton: { origin: '0.,0.', density: '4.73', gain: '1.56', bump: 0.52 },
 }
 
-export async function makeHunter(look: HuntLook, url = outfits[look.no]) {
+export async function makeHunter(look: HuntLook, url = outfits[look.no], weapon: Weapon = '剣') {
   const { root, joint, joints } = await loadRig(url, fabrics, (mat, atlas) => {
     const patch = swatches[mat.name]
     if (atlas && patch) textureSurface(mat, atlas, patch, true)
@@ -32,11 +32,11 @@ export async function makeHunter(look: HuntLook, url = outfits[look.no]) {
     return { thigh, knee: joint('knee' + side), foot: joint('foot' + side), rest: thigh.position.y }
   })
   const arms = ['L', 'R'].map((side) => ({ shoulder: joint('arm' + side), elbow: joint('elbow' + side) }))
-  const blade = makeBlade()
-  blade.position.set(0.007, -0.37, 0.034)
+  const blade = makeGear(weapon)
+  blade.position.set(-0.017, look.no === 115 ? -0.42 : -0.397, 0.034)
   blade.scale.set(1.12, 1.09, 1.14)
   arms[1].elbow.add(blade)
-  return { root, body, chest, head, hem, legs, arms, blade, blend: poseBlend([...joints, blade]) }
+  return { root, weapon, body, chest, head, hem, legs, arms, blade, blend: poseBlend([...joints, blade]) }
 }
 
 export type Hunter = Awaited<ReturnType<typeof makeHunter>>
@@ -76,9 +76,17 @@ export function poseHunter(model: Hunter, battle: Battle, gait: number, motion: 
   arms[0].elbow.rotation.set(-0.32 - 0.68 * running + 0.07 * walking, 0, 0)
   arms[1].elbow.rotation.set(-1.07 + 0.16 * running - 0.13 * walking, 0, 0)
   blade.rotation.set(1.14 + 0.15 * running, -0.14, -0.89 + 0.042 * walking, 'YXZ')
+  if (model.weapon === 'バッグ') {
+    arms[1].shoulder.rotation.set(-0.12 - 0.4 * walking, 0, 0.32)
+    arms[1].elbow.rotation.x = -0.25
+    blade.rotation.set(0.26 + 0.52 * walking, 1.24, -0.12 - shift * 0.15, 'XYZ')
+  } else if (model.weapon === '大剣') {
+    blade.rotation.z = -0.56 + 0.046 * walking
+    arms[1].shoulder.rotation.x = -0.58 - 0.22 * walking
+  }
   if (battle.attack) {
     const heavy = battle.attack === 'heavy'
-    const swing = 1 - battle.playerTimer / ATTACKS[battle.attack].time
+    const swing = 1 - battle.playerTimer / ATTACKS[battle.weapon][battle.attack].time
     const coil = ease(swing, 0, heavy ? 0.43 : 0.29)
     const release = ease(swing, heavy ? 0.57 : 0.42, 0.98)
     const direction = battle.combo === 2 ? -1 : 1
@@ -94,6 +102,14 @@ export function poseHunter(model: Hunter, battle: Battle, gait: number, motion: 
     blade.rotation.set(1.14 - 0.09 * coil + release * 0.73, direction * (-0.14 + 1.31 * coil - 2.45 * release), -0.89 + 0.57 * coil, 'YXZ')
     arms[1].shoulder.rotation.set(-0.41 - 1.05 * coil + release * 1.55, direction * (-0.68 * coil + release * 1.56), 0.28 + 0.42 * coil)
     arms[1].elbow.rotation.x = -1.07 - (heavy ? 0.84 : 0.28) * coil + release * (heavy ? 1.57 : 0.91)
+    if (model.weapon === 'バッグ') {
+      blade.rotation.set(0.87 - 1.9 * release, 1.1 - 2.2 * release, 0.33 + 1.32 * release, 'YXZ')
+    } else if (model.weapon === '斧') {
+      blade.rotation.set(1.2 - 0.9 * coil + 1.88 * release, 0.32, -0.38, 'YXZ')
+    } else if (model.weapon === '大剣') {
+      body.rotation.x += 0.21 * release
+      chest.rotation.y += 0.23 * direction * (coil - 2 * release)
+    }
     arms[0].shoulder.rotation.x -= 0.48 * coil - 0.86 * release
     chest.rotation.y += direction * 0.26 * (coil - 2 * release)
     hem.rotation.y -= direction * 0.11 * (coil - 2 * release)

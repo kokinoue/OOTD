@@ -109,3 +109,37 @@
   .hs-tools { margin-bottom: 8px; }
   .hs-stage { margin-block: 0 4px; }
 }
+
+.hunt-studio[data-id="hunter"] {
+  --tint: #e5e8e3;
+  --accent-ink: #46624f;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+}
+.hunt-studio[data-id="hunter"] h1 { font-size: clamp(20px, 3vw, 36px); }
+.hs-closet { display:flex; align-items:center; justify-content:center; gap: 10px; margin: 10px 0 4px; }
+.hs-closet .hs-group, .hs-closet select, .hs-closet > button { border:1px solid var(--line); background:#ffffff91; border-radius:9px; }
+.hs-closet select { font:inherit; font-size:13px; color: inherit; padding: 0 8px; height:36px; }
+.hs-closet button { min-height:34px; padding-inline:12px; }
+.hunt-studio[data-id="hunter"] .hs-reference { overflow:hidden; background:#d6dcd5; }
+.hs-photo { height:100%; display:flex; align-items:center; justify-content:center; }
+.hs-photo img { max-width:none; height:110%; flex:none; transform:translateY(-1.6%); }
+.hs-photo[data-close="true"] img { position:absolute; top:-54%; height:550%; transform:none; }
+.hs-photo[data-look="500"][data-close="false"] img { height:116%; transform:translateY(-1%); }
+.hs-photo img[data-fallback] { height:94%; }
+.hs-photo[data-close="true"] img[data-fallback] { height:450%; top:12%; }
+@media(max-width:680px) {
+  .hunt-studio[data-id="hunter"] .hs-stage { flex-direction:row; }
+  .hunt-studio header .hs-group button, .hs-closet button, .hunt-studio[data-id="hunter"] .hs-tools button { padding-inline:6px; min-height:32px; }
+  .hunt-studio header { padding-inline:8px; }
+  .hs-closet { gap:4px; }
+  .hs-closet select { padding:0 2px; font-size:12px; max-width:26vw; }
+  .hs-closet .hs-group { gap:0; }
+  .hs-info { padding:12px 10px 0; }
+  .hunt-studio[data-id="hunter"] h1 { font-size:clamp(14px,4vw,20px); }
+  .hs-photo { container-type:size; }
+  .hs-photo[data-look] img:not([data-fallback]) { height:min(110cqh,305cqw); }
+  .hs-photo[data-look][data-close="true"] img:not([data-fallback]) { height:min(550cqh,690cqw); top:calc(50% - min(104cqh,130cqw)); }
+}
+@media(max-height:530px) {
+  .hs-closet { margin:2px 0; }
+}

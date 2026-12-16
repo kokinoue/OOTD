@@ -27,6 +27,7 @@ type Phase = 'prowl' | 'windup' | 'strike' | 'recover'
 export type Battle = {
   hunt: Hunt
   field: Field
+  weapon: Weapon
   player: Point
   monster: Point
   aim: Point
@@ -80,9 +81,25 @@ export function cameraRelativeMove(move: Point, yaw: number): Point {
   return { x: -move.x * cos - move.y * sin, y: move.x * sin - move.y * cos }
 }
 
+export const WEAPONS = ['剣', '大剣', '斧', 'バッグ'] as const
+export type Weapon = (typeof WEAPONS)[number]
 export const ATTACKS = {
-  slash: { range: 103, cost: 9, damage: 13, time: 0.28 },
-  heavy: { range: 123, cost: 25, damage: 29, time: 0.57 },
+  剣: {
+    slash: { range: 103, cost: 9, damage: 13, time: 0.28 },
+    heavy: { range: 123, cost: 25, damage: 29, time: 0.57 },
+  },
+  大剣: {
+    slash: { range: 128, cost: 14, damage: 20, time: 0.42 },
+    heavy: { range: 145, cost: 34, damage: 44, time: 0.84 },
+  },
+  斧: {
+    slash: { range: 98, cost: 12, damage: 18, time: 0.35 },
+    heavy: { range: 113, cost: 31, damage: 39, time: 0.68 },
+  },
+  バッグ: {
+    slash: { range: 94, cost: 6, damage: 9, time: 0.22 },
+    heavy: { range: 104, cost: 18, damage: 21, time: 0.43 },
+  },
 }
 export const DODGE = { cost: 19, time: 0.31, speed: 475 }
 export const SWEEP_TIME = .94
@@ -123,11 +140,11 @@ export function flightHeight(battle: Battle) {
   return u * u * (3 - 2 * u)
 }
 
-export function createBattle(hunt: Hunt): Battle {
+export function createBattle(hunt: Hunt, weapon: Weapon = '剣'): Battle {
   const field = hunt.duel ? DUEL_FIELD : HUNT_FIELD
   const monster = hunt.duel ? { x: 535, y: 200 } : { x: field.width / 2, y: field.height / 2 }
   return {
-    hunt, field, monster,
+    hunt, field, monster, weapon: hunt.duel ? '剣' : weapon,
     player: hunt.duel ? { x: 200, y: 285 } : { x: monster.x - 400, y: monster.y + 300 },
     aim: { x: -.8, y: .6 }, dodgeDir: { x: 1, y: 0 },
     hp: 100, monsterHp: hunt.hp, stamina: 100, attack: null, combo: 0, comboTimer: 0, queuedSlash: false,
@@ -142,7 +159,7 @@ export function act(battle: Battle, action: Action, move: Point): Battle {
     return { ...battle, queuedSlash: true }
   }
   if (battle.result || battle.attack || battle.dodgeTimer > 0) return battle
-  const cost = action === 'dodge' ? DODGE.cost : ATTACKS[action].cost
+  const cost = action === 'dodge' ? DODGE.cost : ATTACKS[battle.weapon][action].cost
   if (battle.stamina < cost) return { ...battle, signal: 'tired', signalTimer: .9 }
   const next = { ...battle, stamina: battle.stamina - cost }
   if (action === 'dodge') {
@@ -156,7 +173,7 @@ export function act(battle: Battle, action: Action, move: Point): Battle {
     next.attack = action
     next.combo = action === 'slash' ? (battle.comboTimer > 0 ? (battle.combo % 3) + 1 : 1) : 0
     next.comboTimer = 0
-    next.playerTimer = ATTACKS[action].time
+    next.playerTimer = ATTACKS[battle.weapon][action].time
   }
   return next
 }
@@ -193,12 +210,12 @@ export function tickBattle(battle: Battle, movement: Point, dt: number): Battle 
   } else if (next.attack) {
     next.playerTimer -= dt
     if (next.playerTimer <= 0) {
-      const attack = ATTACKS[next.attack]
+      const attack = ATTACKS[next.weapon][next.attack]
       if (flightHeight(next) < .16 && dist(next.player, next.monster) <= attack.range) {
         const towardPlayer = direction(next.monster, next.player)
         const flank = !hunt.duel && towardPlayer.x * next.aim.x + towardPlayer.y * next.aim.y < -.25
-        const damage = next.attack === 'heavy' && next.phase === 'recover' ? 41 : attack.damage + (next.combo === 3 ? 10 : 0)
-        next.damage = damage + (flank ? 9 : 0)
+        const bonus = next.attack === 'heavy' && next.phase === 'recover' ? 12 : next.combo === 3 ? 10 : 0
+        next.damage = attack.damage + bonus + (flank ? 9 : 0)
         next.monsterHp = Math.max(0, next.monsterHp - next.damage)
         next.impact = 0.24
         next.impactedMonster = true

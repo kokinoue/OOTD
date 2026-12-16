@@ -7,6 +7,8 @@ import { useI18n } from '../lib/i18n'
 import {
   act,
   ATTACKS,
+  WEAPONS,
+  type Weapon,
   cameraRelativeMove,
   createBattle,
   DUELS,
@@ -45,11 +47,12 @@ const MOVE_KEYS: Record<string, string> = {
   KeyA: 'ArrowLeft',
   KeyD: 'ArrowRight',
 }
-const ACTION_KEYS: Record<string, Action> = { KeyJ: 'slash', KeyK: 'heavy', Space: 'dodge' }
+const ACTION_KEYS: Record<string, Action> = { KeyJ: 'slash', KeyK: 'heavy', KeyH: 'dodge', Space: 'dodge' }
+const WEAPON_HINTS: Record<Weapon, string> = { 剣: 'バランス', 大剣: '長い間合い', 斧: '高威力', バッグ: '連打向き' }
 const ACTIONS = [
   { action: 'slash', label: '斬撃', key: 'J' },
   { action: 'heavy', label: '強撃', key: 'K' },
-  { action: 'dodge', label: '回避', key: 'Space' },
+  { action: 'dodge', label: '回避', key: 'H / Space' },
 ] as const
 type Stick = { pointer: number; center: Point; travel: number; vector: Point }
 const SIGNALS: Record<Signal, string> = {
@@ -120,7 +123,6 @@ function Meter({ label, value, max, kind }: { label: string; value: number; max:
   )
 }
 
-
 function Arena({
   hunt,
   look,
@@ -137,7 +139,7 @@ function Arena({
   onComplete: (battle: Battle) => void
 }) {
   const { t } = useI18n()
-  const [hud, setHud] = useState(() => createBattle(hunt))
+  const [hud, setHud] = useState(() => createBattle(hunt, Array.isArray(actors) ? '剣' : actors.hunter.weapon))
   const [locked, setLocked] = useState(true)
   const drag = useRef<{ pointer: number; x: number; y: number } | null>(null)
   const turning = useRef(new Set<string>())
@@ -356,17 +358,11 @@ function Arena({
   const warning = hud.phase === 'windup' || hud.phase === 'strike'
   const opening = hud.phase === 'recover'
   const range = Math.hypot(hud.monster.x - hud.player.x, hud.monster.y - hud.player.y)
-  const guidance = range <= ATTACKS.slash.range ? '反撃のチャンス' : '間合いを詰めよう'
-  const warningText = hud.pattern === 'glide' ? '滑空！ 横へ回避' : hud.pattern === 'pounce' ? '跳びかかり！ 円の外へ' : '攻撃範囲から離れよう'
-  const notice = paused
-    ? '一時停止中'
-    : warning
-      ? warningText
-      : hud.signal
-        ? SIGNALS[hud.signal]
-        : opening
-          ? '反撃のチャンス'
-          : guidance
+  const guidance = range <= ATTACKS[hud.weapon].slash.range ? '反撃のチャンス' : '間合いを詰めよう'
+  const warningText =
+    hud.pattern === 'glide' ? '滑空！ 横へ回避' : hud.pattern === 'pounce' ? '跳びかかり！ 円の外へ' : '攻撃範囲から離れよう'
+  const signal = hud.signal === 'slash' && hud.weapon === 'バッグ' ? '攻撃が命中' : hud.signal && SIGNALS[hud.signal]
+  const notice = paused ? '一時停止中' : warning ? warningText : (signal ?? (opening ? '反撃のチャンス' : guidance))
 
   return (
     <section className="koki-hunt-arena" data-hunt={hunt.id}>
@@ -478,7 +474,7 @@ function Arena({
                       if (event.detail === 0) useAction(action)
                     }}
                   >
-                    {t(label)} <kbd>{key}</kbd>
+                    {t(action === 'slash' && hud.weapon === 'バッグ' ? '攻撃' : label)} <kbd>{key}</kbd>
                   </button>
                 ))}
               </div>
@@ -512,6 +508,7 @@ export default function KokiHuntGameView({ onBack }: { onBack: () => void }) {
   const [duel, setDuel] = useState(false)
   const [landscape, setLandscape] = useState<Landscape | null>(null)
   const [records, setRecords] = useState(() => loadRecords())
+  const [weapon, setWeapon] = useState<Weapon>('剣')
   const [look, setLook] = useState(PLAYER_LOOKS[0])
   const [actors, setActors] = useState<HuntActors | null>(null)
   const [preparing, setPreparing] = useState(false)
@@ -552,7 +549,7 @@ export default function KokiHuntGameView({ onBack }: { onBack: () => void }) {
         loadLandscape(hunt.id),
         hunt.duel
           ? Promise.all([loadHuntPhoto(look), loadHuntPhoto(RIVAL_LOOKS[hunt.id])])
-          : Promise.all([makeHunter(look), makeMonster(hunt.id)]).then(([hunter, monster]) => ({ hunter, monster })),
+          : Promise.all([makeHunter(look, undefined, weapon), makeMonster(hunt.id)]).then(([hunter, monster]) => ({ hunter, monster })),
       ])
       if (request.current === version) {
         setActors(decoded)
@@ -577,7 +574,9 @@ export default function KokiHuntGameView({ onBack }: { onBack: () => void }) {
           <button className="game-back" onClick={onBack}>
             ← {t('ゲーム選択にもどる')}
           </button>
-          <a className="hunt-viewer-link" href="#/koki-hunt-viewer">{t('3Dビューア')} ↗</a>
+          <a className="hunt-viewer-link" href="#/koki-hunt-viewer">
+            {t('3Dビューア')} ↗
+          </a>
           <GameShareButton game="hunt" title={HUNT_TITLE} />
         </div>
 
@@ -654,6 +653,16 @@ export default function KokiHuntGameView({ onBack }: { onBack: () => void }) {
                 </button>
               ))}
             </div>
+            {!duel && (
+              <div className="fm-gear" role="group" aria-label={t('装備')}>
+                {WEAPONS.map((item) => (
+                  <button key={item} disabled={preparing} aria-pressed={weapon === item} onClick={() => setWeapon(item)}>
+                    {t(item)}
+                    <small>{t(WEAPON_HINTS[item])}</small>
+                  </button>
+                ))}
+              </div>
+            )}
             {!duel && (
               <p className="fm-how">
                 {t('ドラッグで見回す')}　·　{t('背後からの攻撃でダメージ増加')}

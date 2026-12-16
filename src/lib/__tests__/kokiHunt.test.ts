@@ -36,9 +36,28 @@ describe('退勤ハント', () => {
   })
 
   it.each(DUELS)('写真対戦の $name は従来の広さと開始位置を維持する', (hunt) => {
-    expect(createBattle(hunt)).toMatchObject({
+    expect(createBattle(hunt, 'バッグ')).toMatchObject({
+      weapon: '剣',
       field: { width: 1020, height: 720 }, player: { x: 200, y: 285 }, monster: { x: 535, y: 200 },
     })
+  })
+
+  it.each([
+    ['剣', 103, 9, 13, .28],
+    ['大剣', 128, 14, 20, .42],
+    ['斧', 98, 12, 18, .35],
+    ['バッグ', 94, 6, 9, .22],
+  ] as const)('%s の間合い・消費・威力・発生時間を通常攻撃に反映する', (weapon, range, cost, damage, time) => {
+    const start = createBattle(HUNTS[0], weapon)
+    const hit = (distance: number) => act({
+      ...start, phase: 'recover', phaseTimer: 1,
+      player: { x: start.monster.x - distance, y: start.monster.y },
+    }, 'slash', STILL)
+    const swing = hit(range)
+    expect(swing.stamina).toBe(100 - cost)
+    expect(swing.playerTimer).toBe(time)
+    expect(advance(swing, time + .02).monsterHp).toBe(start.monsterHp - damage)
+    expect(advance(hit(range + 1), time + .02).signal).toBe('miss')
   })
 
   it('間合いの外では斬撃が届かず、攻撃にはスタミナを使う', () => {

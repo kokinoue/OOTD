@@ -8,7 +8,7 @@
 
 ## ハンターの出勤服
 
-`look-115.glb`、`look-339.glb`、`look-500.glb`、`look-162.glb` はそれぞれ [#115](https://note.com/kokinoue/n/n18ee10bb4342)、[#339](https://note.com/kokinoue/n/n327075b693ba)、[#500](https://note.com/kokinoue/n/n6648915dea03)、[#162](https://note.com/kokinoue/n/n47179311cfc0) の出勤服を参考に造形したオリジナルのスキン付きモデルです。正面写真から見えない背面は推定で補い、バッグ類を省きました。素材の割り当てとポーズは `kokiHuntCreatures.ts`、骨格の読み込みと表面の質感は `kokiHuntRig.ts` で制御します。
+`look-115.glb`、`look-339.glb`、`look-500.glb`、`look-162.glb` はそれぞれ [#115](https://note.com/kokinoue/n/n18ee10bb4342)、[#339](https://note.com/kokinoue/n/n327075b693ba)、[#500](https://note.com/kokinoue/n/n6648915dea03)、[#162](https://note.com/kokinoue/n/n47179311cfc0) の出勤服を参考に造形したオリジナルのスキン付きモデルです。横顔や髪、眼鏡、服の形を各写真に合わせました。写真では見えにくい顔の正面と背面は推定です。バッグは服に固定せず、装備で選んだ場合だけ手に持ちます。素材の割り当てとポーズは `kokiHuntCreatures.ts`、骨格の読み込みと表面の質感は `kokiHuntRig.ts` で制御します。
 
 `fabrics.webp` は内蔵 ImageGen で次のプロンプトから生成し、WebP に変換した布地と革の素材です。
 

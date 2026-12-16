@@ -8,13 +8,33 @@ import shirt from '../../assets/hunt/look-339.glb?url&inline'
 import cinder from '../../assets/hunt/cinder.glb?url&inline'
 import gale from '../../assets/hunt/gale.glb?url&inline'
 import { makeHunter, poseHunter } from '../kokiHuntCreatures'
-import { act, createBattle, HUNTS, SWEEP_TIME, tickBattle } from '../../lib/kokiHunt'
+import { act, createBattle, HUNTS, SWEEP_TIME, tickBattle, WEAPONS } from '../../lib/kokiHunt'
 import { PLAYER_LOOKS } from '../../lib/kokiHuntLooks'
 
 const still = { x: 0, y: 0 }
 
 describe('狩猟中のポーズ', () => {
   const looks: Record<number, string> = { 115: jacket, 162: striped, 339: shirt, 500: denim }
+  it.each(WEAPONS)('%s は強撃中も手の位置に追従する', async (weapon) => {
+    const hunter = await makeHunter(PLAYER_LOOKS[1], shirt, weapon)
+    const battle = act(createBattle(HUNTS[0], weapon), 'heavy', still)
+    const gear = hunter.blade
+    expect(gear.parent).toBe(hunter.arms[1].elbow)
+    expect(gear.children.length).toBeGreaterThan(0)
+    const grip = gear.position.clone()
+    poseHunter(hunter, battle, 0, 0)
+    const initial = gear.getWorldPosition(new Vector3())
+    poseHunter(hunter, tickBattle(battle, still, battle.playerTimer / 2), 0, 0)
+    expect(gear.position).toEqual(grip)
+    expect(gear.getWorldPosition(new Vector3()).distanceTo(initial)).toBeGreaterThan(0.1)
+    for (const mesh of gear.children) {
+      expect(mesh).toBeInstanceOf(Mesh)
+      for (const attribute of Object.values((mesh as Mesh).geometry.attributes)) {
+        expect(attribute.array.every(Number.isFinite)).toBe(true)
+      }
+    }
+  })
+
   it.each(PLAYER_LOOKS)('出勤服 #$no の裾と足首は走りに合わせて動き、回避中も全身の頂点が骨格に追従する', async (look) => {
     const player = await makeHunter(look, looks[look.no])
     const battle = createBattle(HUNTS[0])

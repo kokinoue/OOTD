@@ -521,3 +521,13 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+.fm-gear { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.koki-hunt .fm-gear button { color:#fff8e7; background:#172320db; border:1px solid #86785b; border-radius:6px; padding:10px 4px; font-weight:700; }
+.koki-hunt .fm-gear [aria-pressed='true'] { color:#302513; background:linear-gradient(#ffe6a6,#dcb66f); border-color:#ffe6a6; }
+.fm-gear small { display:block; margin-top:4px; font-size:11px; opacity:.82; }
+@media (max-width:600px) {
+  .fm-gear { gap:4px; }
+  .koki-hunt .fm-gear button { font-size:13px; }
+  .fm-gear small { font-size:10px; }
+}

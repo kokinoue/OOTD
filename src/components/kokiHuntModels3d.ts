@@ -111,7 +111,7 @@ export function posePlayer(actor: Actor, battle: Battle, gait: number, speed: nu
   pose.scale.y = 1 - Math.sin(roll * Math.PI) * .34
   prop.rotation.set(-.28, .30, -hand * (.62 + step * .07), 'YXZ')
   if (!battle.attack) return
-  const t = Math.min(1, Math.max(0, 1 - battle.playerTimer / ATTACKS[battle.attack].time))
+  const t = Math.min(1, Math.max(0, 1 - battle.playerTimer / ATTACKS[battle.weapon][battle.attack].time))
   const swing = THREE.MathUtils.smoothstep(t, .30, .85)
   const dir = battle.combo === 2 ? -hand : hand
   pose.rotation.z += dir * (.11 - .25 * swing)
