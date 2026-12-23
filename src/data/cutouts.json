@@ -2,6 +2,10 @@
   "version": 1,
   "spriteHeight": 240,
   "sprites": {
+    "n164bfaab60b7": {
+      "w": 81,
+      "h": 240
+    },
     "n8bd1d8ce419f": {
       "w": 84,
       "h": 240
