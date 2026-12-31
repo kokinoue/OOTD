@@ -1,5 +1,17 @@
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'error'
 
+// 共有用タイトルは一覧の表示名と独立させ、色違いも含めてIDで完全一致させる。
+const itemShares = new Map([
+  ['pants|26ssgeorgia', { path: 'item/georgia-denim/', title: '26ss · GEORGIA · デニム' }],
+  ['bag|patagonia', { path: 'item/patagonia-linked-pack-16l/', title: 'Patagonia · Linked Pack 16L' }],
+  ['shoes|leyuccas#black', { path: 'item/le-yuccas-black/', title: 'Le Yucca’s · 黒' }],
+  ['pants|currentage', { path: 'item/currentage-cutwork-shorts/', title: '26ss · CURRENTAGE · Cutwork Shorts' }],
+])
+
+export function itemShare(itemId: string) {
+  return itemShares.get(itemId) ?? null
+}
+
 export type ShareNavigator = {
   share?: (data: ShareData) => Promise<void>
   canShare?: (data?: ShareData) => boolean
