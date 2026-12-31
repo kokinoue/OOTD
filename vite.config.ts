@@ -4,6 +4,22 @@ import path from 'node:path'
 import { defineConfig, type Plugin, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// GitHub Pages と同様に、開発時も共有URLの末尾 / で public 内の index.html を返す。
+// Vite の既定ではアプリ本体の HTML にフォールバックしてしまう。
+function itemSharePages(): Plugin {
+  return {
+    name: 'item-share-pages',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url) {
+          req.url = req.url.replace(/^(\/item\/[a-z0-9-]+\/)(?=\?|$)/, '$1index.html')
+        }
+        next()
+      })
+    },
+  }
+}
+
 // UIからの編集を src/data/*.json に書き戻す（devサーバー限定）。
 // 公開ビルドはこのAPIを持たないので、本番では編集が永続化されない＝閲覧専用になる。
 function dataWriteApi(): Plugin {
@@ -65,7 +81,7 @@ export default defineConfig(({ command, isPreview }) => ({
       : command === 'build' || isPreview
         ? '/OOTD/'
         : '/',
-  plugins: [react(), dataWriteApi()],
+  plugins: [react(), dataWriteApi(), itemSharePages()],
   build: {
     // data チャンク（同梱JSON）はコードではないので 500kB 警告の対象から外す
     chunkSizeWarningLimit: 1024,

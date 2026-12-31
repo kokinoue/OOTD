@@ -6,9 +6,11 @@ import { fmtDate, outfits, thumb } from '../lib/useData'
 import { buildHairFacets, effectiveHair, HAIR_FIELDS } from '../lib/hair'
 import { findSimilarOutfits } from '../lib/similar'
 import { useI18n } from '../lib/i18n'
+import { itemShare } from '../lib/share'
 import { closeWithHero, findOutfitThumb, openWithHero } from '../lib/viewTransition'
 import type { HairFile, HairTag, SplitsFile } from '../types'
 import FitsCalendar from './FitsCalendar'
+import LinkShareButton from './LinkShareButton'
 import OutfitModal from './OutfitModal'
 import TimelapsePlayer, { type TimelapseFrame } from './TimelapsePlayer'
 
@@ -226,6 +228,7 @@ export default function FitsView({
   }, [layout])
 
   const activeItem = filters.itemId ? data.itemMap.get(filters.itemId) : null
+  const share = activeItem && !filters.itemIds.length ? itemShare(activeItem.id) : null
   const activeItems = filters.itemIds
     .map((id) => data.itemMap.get(id))
     .filter((item): item is NonNullable<typeof item> => item != null)
@@ -411,6 +414,13 @@ export default function FitsView({
               <span className="chip-cat mono">{activeItem.category}</span>
               {activeItem.label} ✕
             </button>
+          )}
+          {share && (
+            <LinkShareButton
+              title={share.title}
+              label="このアイテムの着用一覧を共有"
+              path={share.path}
+            />
           )}
           {activeItems.length > 0 && (
             <button
